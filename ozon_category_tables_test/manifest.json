@@ -1,0 +1,20 @@
+{
+  "startedAt": "2026-04-23T01:35:51.800Z",
+  "outDir": "D:\\work\\umlink\\data_paqu\\ozon_category_tables_test",
+  "limit": 100,
+  "pageDelayMs": 3000,
+  "categoryDelayMs": 10000,
+  "categories": [
+    {
+      "index": 1,
+      "categoryId": "93194",
+      "fileName": "01_93194_Polo衫.csv",
+      "rows": 1000,
+      "pages": 10,
+      "totals": 1000,
+      "startedAt": "2026-04-23T01:35:51.802Z",
+      "finishedAt": "2026-04-23T01:36:27.930Z"
+    }
+  ],
+  "finishedAt": "2026-04-23T01:36:27.930Z"
+}

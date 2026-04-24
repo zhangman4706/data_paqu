@@ -1,0 +1,19 @@
+# 排除 ozon_all_category_tables 文件夹内的所有内容，但保留空文件夹
+ozon_all_category_tables/**
+!ozon_all_category_tables/.gitkeep
+
+# 排除大型数据文件
+*.xls
+*.xlsx
+all_categories.json
+
+# 临时目录
+suibian_tmp/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# Node.js
+node_modules/
+npm-debug.log*

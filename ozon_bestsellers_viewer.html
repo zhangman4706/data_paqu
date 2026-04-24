@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ozon 商品分析表格</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --ink: #17202a;
+      --muted: #5b6775;
+      --line: #d9dee7;
+      --head: #eef2f6;
+      --accent: #006b5f;
+      --accent-2: #b3261e;
+      --shadow: 0 8px 24px rgba(23, 32, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Arial, "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+
+    header {
+      padding: 22px 24px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(230px, 1fr) minmax(220px, 360px) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 14px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    input[type="file"],
+    input[type="search"],
+    button {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    input[type="file"] {
+      padding: 8px;
+    }
+
+    input[type="search"] {
+      padding: 0 12px;
+    }
+
+    button {
+      padding: 0 14px;
+      cursor: pointer;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .stats {
+      display: flex;
+      gap: 16px;
+      padding: 12px 24px;
+      color: var(--muted);
+      background: #fbfcfd;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .stats strong {
+      color: var(--ink);
+    }
+
+    main {
+      padding: 18px 24px 28px;
+    }
+
+    .table-shell {
+      width: 100%;
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      max-height: calc(100vh - 220px);
+    }
+
+    table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: middle;
+      background: var(--panel);
+      max-width: 260px;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      background: var(--head);
+      color: #293441;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    tbody tr:hover td {
+      background: #f7fbfa;
+    }
+
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      min-width: 96px;
+      width: 96px;
+      text-align: center;
+    }
+
+    th.sticky-col {
+      z-index: 8;
+    }
+
+    .product-col {
+      position: sticky;
+      left: 96px;
+      z-index: 5;
+      min-width: 320px;
+      width: 320px;
+    }
+
+    th.product-col {
+      z-index: 8;
+    }
+
+    .product-img {
+      width: 70px;
+      height: 70px;
+      object-fit: contain;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .product-name {
+      display: block;
+      color: #005fcc;
+      text-decoration: none;
+      line-height: 1.35;
+      max-width: 290px;
+      overflow-wrap: anywhere;
+    }
+
+    .sub {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .number {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .positive {
+      color: #0b6b28;
+    }
+
+    .negative {
+      color: var(--accent-2);
+    }
+
+    .empty {
+      padding: 42px 20px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+    }
+
+    .error {
+      color: var(--accent-2);
+    }
+
+    @media (max-width: 760px) {
+      header,
+      main {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr;
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .stats {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .table-shell {
+        max-height: calc(100vh - 300px);
+      }
+
+      .product-col {
+        min-width: 230px;
+        width: 230px;
+      }
+
+      .product-name {
+        max-width: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ozon 商品分析表格</h1>
+    <p class="hint">选择 `ozon_bestsellers_scraper.js` 导出的 JSON 文件，表格会展示商品图片、链接和所有指标。</p>
+  </header>
+
+  <section class="toolbar" aria-label="表格工具">
+    <input id="fileInput" type="file" accept=".json,application/json">
+    <input id="searchInput" type="search" placeholder="搜索商品名、品牌、类目、SKU">
+    <button id="exportCsv" type="button" disabled>导出 CSV</button>
+  </section>
+
+  <section class="stats" aria-live="polite">
+    <span>总商品：<strong id="totalCount">0</strong></span>
+    <span>当前显示：<strong id="shownCount">0</strong></span>
+    <span>GMV 合计：<strong id="gmvSum">0</strong></span>
+    <span>订单商品数合计：<strong id="soldSum">0</strong></span>
+  </section>
+
+  <main>
+    <div id="empty" class="empty">请选择 JSON 文件。</div>
+    <div id="tableShell" class="table-shell" hidden>
+      <table>
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const preferredColumns = [
+      'photo',
+      'name',
+      'brand',
+      'category1',
+      'category3',
+      'sku',
+      'volume',
+      'sessionCount',
+      'soldCount',
+      'salesDynamics',
+      'gmvSum',
+      'avgGmv',
+      'accessibility',
+      'avgGmvOnAccDays',
+      'avgOrdersOnAccDays',
+      'sumMissedGmv',
+      'avgDeliveryDays',
+      'pdpToCartConversion',
+      'salesSchema',
+      'createDate',
+      'sessionCountSearch',
+      'convToCartSearch',
+      'buyoutShare',
+      'advCostShare',
+      'fboCommission',
+      'fbsCommission',
+      'minSellerPrice',
+      'nullableSalesDynamics',
+      'nullableBuyoutShare',
+      'nullableCreateDate',
+      'nullableStockoutDays',
+      'fboCommissionAbsolute',
+      'fbsCommissionAbsolute',
+      'fboNetAmount',
+      'fbsNetAmount',
+      'fboNetRate',
+      'fbsNetRate',
+      'currentOpenPrice',
+    ];
+
+    const columnLabels = {
+      photo: '商品图片',
+      name: '商品名称',
+      brand: '品牌',
+      category1: '一级类目',
+      category3: '三级类目',
+      sku: 'SKU',
+      volume: '体积',
+      sessionCount: '浏览量',
+      soldCount: '订单商品数',
+      salesDynamics: '订单动态',
+      gmvSum: '订购金额',
+      avgGmv: '平均 GMV',
+      accessibility: '可得性',
+      avgGmvOnAccDays: '有货日均 GMV',
+      avgOrdersOnAccDays: '有货日均订单',
+      sumMissedGmv: '错失 GMV',
+      avgDeliveryDays: '平均配送天数',
+      pdpToCartConversion: '商品页加购率',
+      salesSchema: '销售模式',
+      createDate: '创建日期',
+      sessionCountSearch: '搜索曝光',
+      convToCartSearch: '搜索加购转化',
+      buyoutShare: '赎回比例',
+      advCostShare: '广告费用占比',
+      fboCommission: 'FBO 佣金率',
+      fbsCommission: 'FBS 佣金率',
+      minSellerPrice: '最低卖家价',
+      nullableSalesDynamics: '订单动态可空',
+      nullableBuyoutShare: '赎回比例可空',
+      nullableCreateDate: '创建日期可空',
+      nullableStockoutDays: '缺货天数',
+      fboCommissionAbsolute: 'FBO 佣金',
+      fbsCommissionAbsolute: 'FBS 佣金',
+      fboNetAmount: 'FBO 净收入',
+      fbsNetAmount: 'FBS 净收入',
+      fboNetRate: 'FBO 净率',
+      fbsNetRate: 'FBS 净率',
+      currentOpenPrice: '当前价格',
+    };
+
+    let rows = [];
+    let filteredRows = [];
+    let columns = [];
+    let sortState = { key: 'gmvSum', direction: 'desc' };
+
+    const fileInput = document.getElementById('fileInput');
+    const searchInput = document.getElementById('searchInput');
+    const exportCsv = document.getElementById('exportCsv');
+    const empty = document.getElementById('empty');
+    const tableShell = document.getElementById('tableShell');
+    const tableHead = document.getElementById('tableHead');
+    const tableBody = document.getElementById('tableBody');
+
+    fileInput.addEventListener('change', async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const json = JSON.parse(text);
+        rows = normalizeInput(json);
+        columns = buildColumns(rows);
+        searchInput.value = '';
+        sortState = { key: columns.includes('gmvSum') ? 'gmvSum' : columns[1] || columns[0], direction: 'desc' };
+        applyFilters();
+      } catch (error) {
+        showError(`无法读取 JSON：${error.message}`);
+      }
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+    exportCsv.addEventListener('click', () => downloadCsv(filteredRows, columns));
+
+    function normalizeInput(json) {
+      if (Array.isArray(json)) return json;
+      if (Array.isArray(json.items)) return json.items;
+      if (Array.isArray(json.rows)) return json.rows;
+      if (json.data && Array.isArray(json.data.items)) return json.data.items;
+      if (json.data && Array.isArray(json.data.rows)) return json.data.rows;
+      throw new Error('文件里没有找到商品数组');
+    }
+
+    function buildColumns(data) {
+      const keys = new Set();
+      data.forEach((row) => Object.keys(row || {}).forEach((key) => {
+        if (key !== '_raw' && key !== 'link') keys.add(key);
+      }));
+
+      const ordered = preferredColumns.filter((key) => keys.has(key));
+      const extra = [...keys].filter((key) => !ordered.includes(key)).sort();
+      return [...ordered, ...extra];
+    }
+
+    function applyFilters() {
+      const query = searchInput.value.trim().toLowerCase();
+      filteredRows = rows.filter((row) => {
+        if (!query) return true;
+        return ['name', 'brand', 'category1', 'category3', 'sku'].some((key) =>
+          String(row[key] ?? '').toLowerCase().includes(query)
+        );
+      });
+
+      sortRows();
+      render();
+    }
+
+    function sortRows() {
+      if (!sortState.key) return;
+      const factor = sortState.direction === 'asc' ? 1 : -1;
+      filteredRows.sort((a, b) => compareValues(a[sortState.key], b[sortState.key]) * factor);
+    }
+
+    function compareValues(a, b) {
+      const an = numberValue(a);
+      const bn = numberValue(b);
+      if (Number.isFinite(an) && Number.isFinite(bn)) return an - bn;
+      return String(a ?? '').localeCompare(String(b ?? ''), 'zh-CN');
+    }
+
+    function render() {
+      renderStats();
+      exportCsv.disabled = filteredRows.length === 0;
+
+      if (!rows.length) {
+        tableShell.hidden = true;
+        empty.hidden = false;
+        empty.textContent = 'JSON 文件为空。';
+        return;
+      }
+
+      empty.hidden = true;
+      tableShell.hidden = false;
+      renderHead();
+      renderBody();
+    }
+
+    function renderHead() {
+      tableHead.innerHTML = '';
+      const tr = document.createElement('tr');
+      columns.forEach((key) => {
+        const th = document.createElement('th');
+        th.textContent = headerText(key);
+        th.dataset.key = key;
+        if (key === 'photo') th.className = 'sticky-col';
+        if (key === 'name') th.className = 'product-col';
+        th.addEventListener('click', () => {
+          if (sortState.key === key) {
+            sortState.direction = sortState.direction === 'asc' ? 'desc' : 'asc';
+          } else {
+            sortState = { key, direction: 'desc' };
+          }
+          applyFilters();
+        });
+        tr.appendChild(th);
+      });
+      tableHead.appendChild(tr);
+    }
+
+    function renderBody() {
+      tableBody.innerHTML = '';
+      const fragment = document.createDocumentFragment();
+      filteredRows.forEach((row) => {
+        const tr = document.createElement('tr');
+        columns.forEach((key) => {
+          const td = document.createElement('td');
+          if (key === 'photo') {
+            td.className = 'sticky-col';
+            td.appendChild(renderImage(row.photo, row.name));
+          } else if (key === 'name') {
+            td.className = 'product-col';
+            td.appendChild(renderProductName(row));
+          } else {
+            td.appendChild(document.createTextNode(formatValue(row[key], key)));
+            if (isNumericValue(row[key])) td.classList.add('number');
+            if (['salesDynamics', 'nullableSalesDynamics'].includes(key)) {
+              const value = numberValue(row[key]);
+              if (value > 0) td.classList.add('positive');
+              if (value < 0) td.classList.add('negative');
+            }
+          }
+          tr.appendChild(td);
+        });
+        fragment.appendChild(tr);
+      });
+      tableBody.appendChild(fragment);
+    }
+
+    function renderImage(src, name) {
+      const img = document.createElement('img');
+      img.className = 'product-img';
+      img.alt = name || '商品图片';
+      img.loading = 'lazy';
+      img.src = src || '';
+      img.onerror = () => {
+        img.removeAttribute('src');
+        img.alt = '图片不可用';
+      };
+      return img;
+    }
+
+    function renderProductName(row) {
+      const wrap = document.createElement('div');
+      const link = document.createElement(row.link ? 'a' : 'span');
+      link.className = 'product-name';
+      link.textContent = row.name || '(无商品名)';
+      if (row.link) {
+        link.href = row.link;
+        link.target = '_blank';
+        link.rel = 'noreferrer';
+      }
+      wrap.appendChild(link);
+
+      const sub = document.createElement('span');
+      sub.className = 'sub';
+      sub.textContent = [row.brand, row.sku].filter(Boolean).join(' / ');
+      wrap.appendChild(sub);
+      return wrap;
+    }
+
+    function renderStats() {
+      document.getElementById('totalCount').textContent = String(rows.length);
+      document.getElementById('shownCount').textContent = String(filteredRows.length);
+      document.getElementById('gmvSum').textContent = formatNumber(sumBy(filteredRows, 'gmvSum'));
+      document.getElementById('soldSum').textContent = formatNumber(sumBy(filteredRows, 'soldCount'));
+    }
+
+    function sumBy(data, key) {
+      return data.reduce((sum, row) => {
+        const value = numberValue(row[key]);
+        return Number.isFinite(value) ? sum + value : sum;
+      }, 0);
+    }
+
+    function showError(message) {
+      rows = [];
+      filteredRows = [];
+      tableShell.hidden = true;
+      empty.hidden = false;
+      empty.innerHTML = '';
+      const span = document.createElement('span');
+      span.className = 'error';
+      span.textContent = message;
+      empty.appendChild(span);
+      renderStats();
+    }
+
+    function headerText(key) {
+      const base = columnLabels[key] || key;
+      if (sortState.key !== key) return base;
+      return `${base} ${sortState.direction === 'asc' ? '↑' : '↓'}`;
+    }
+
+    function formatValue(value, key) {
+      if (value == null || value === '') return '';
+      if (key.toLowerCase().includes('date')) return formatDate(value);
+      if (isNumericValue(value)) return formatNumber(numberValue(value));
+      if (typeof value === 'object') return JSON.stringify(value);
+      return String(value);
+    }
+
+    function formatDate(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function isNumericValue(value) {
+      return Number.isFinite(numberValue(value));
+    }
+
+    function numberValue(value) {
+      if (typeof value === 'number') return value;
+      if (typeof value !== 'string') return NaN;
+      const normalized = value.replace(/\s/g, '').replace(',', '.');
+      return normalized === '' ? NaN : Number(normalized);
+    }
+
+    function formatNumber(value) {
+      if (!Number.isFinite(value)) return String(value ?? '');
+      return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 }).format(value);
+    }
+
+    function downloadCsv(data, cols) {
+      const lines = [cols.map((key) => csvCell(columnLabels[key] || key)).join(',')];
+      data.forEach((row) => {
+        lines.push(cols.map((key) => csvCell(formatValue(row[key], key))).join(','));
+      });
+
+      const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ozon_bestsellers_table.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function csvCell(value) {
+      return `"${String(value ?? '').replace(/"/g, '""')}"`;
+    }
+  </script>
+</body>
+</html>
